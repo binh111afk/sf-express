@@ -314,6 +314,39 @@ function taodiemgiaohang(x, y) {
     return id;
 }
 
+// Danh mục địa điểm có sẵn để phần thiết lập dựng danh sách lựa chọn.
+function layDiaDiemMacDinh() {
+    return (laydulieubando().diaDiemMacDinh || []).map(function (diem) {
+        return { ...diem };
+    });
+}
+
+function themDiaDiemMacDinh(idDiaDiem) {
+    const diaDiem = layDiaDiemMacDinh().find(function (diem) {
+        return diem.id === idDiaDiem;
+    });
+
+    if (!diaDiem) {
+        return false;
+    }
+
+    for (const [id, diem] of diemGiaoHang) {
+        if (diem.diaDiemId === idDiaDiem) {
+            return id;
+        }
+    }
+
+    const id = taodiemgiaohang(diaDiem.x, diaDiem.y);
+
+    if (id !== false) {
+        const diem = diemGiaoHang.get(id);
+        diem.diaDiemId = diaDiem.id;
+        diem.ten = diaDiem.ten;
+    }
+
+    return id;
+}
+
 function batDauKeo(e) {
     if (!oBando.contains(e.target)) {
         return;
@@ -511,6 +544,8 @@ function xoaDuongDi() {
 }
 
 window.BanDo = {
+    layDiaDiemMacDinh: layDiaDiemMacDinh,
+    themDiaDiemMacDinh: themDiaDiemMacDinh,
     layDanhSachDiem: layDanhSachDiemChon,
     layDanhSachDiemChon: layDanhSachDiemChon,
     layDuLieu: laydulieubando,

@@ -18,12 +18,14 @@ let mucZoom = 1;
 let lechX = 0;
 let lechY = 0;
 let luotKeo = null;
+let khoangCach2NgonCu = null;
 let daGanSuKien = false;
 let cheDoHienTai = "chonDiem";
 
 const chonDiem = new Set();
 const diemDangHien = new Set();
 const trangThaiCanh = new Map();
+const diemCham = new Map();
 
 const oBando = document.getElementById("banDo");
 const khungChua = document.getElementById("mapZoom");
@@ -110,11 +112,11 @@ async function napBanDo() {
 }
 
 function taoVungBatChuot() {
-    const vungBatChuot = document.createElementNS(SVG_NAMESPACE,"circle");
+    const vungBatChuot = document.createElementNS(SVG_NAMESPACE, "circle");
 
     vungBatChuot.setAttribute("cx", "0");
     vungBatChuot.setAttribute("cy", "0");
-    vungBatChuot.setAttribute("r",BAN_KINH_VUNG_BAT_CHUOT);
+    vungBatChuot.setAttribute("r", BAN_KINH_VUNG_BAT_CHUOT);
     vungBatChuot.setAttribute("fill", "transparent");
     vungBatChuot.setAttribute("class", "vung-bat-chuot");
 
@@ -122,7 +124,7 @@ function taoVungBatChuot() {
 }
 
 function taoDauCong() {
-    const dauCong = document.createElementNS(SVG_NAMESPACE,"text");
+    const dauCong = document.createElementNS(SVG_NAMESPACE, "text");
 
     dauCong.setAttribute("x", "-8");
     dauCong.setAttribute("y", "8");
@@ -162,9 +164,10 @@ function anTatCaDiem() {
 }
 
 function hienDiem(id) {
+    const dulieukho = timdulieukho();
     const phanTuDiem = timPhanTuNode(id);
 
-    if (!phanTuDiem) {
+    if (!phanTuDiem || id === dulieukho.id) {
         return false;
     }
 
@@ -184,6 +187,23 @@ function hienDiem(id) {
         dauCong.remove();
     }
 
+    return true;
+}
+
+function boChonDiem(id) {
+    const phanTuDiem = timPhanTuNode(id);
+
+    if (!chonDiem.has(id)) {
+        return false;
+    }
+
+    chonDiem.delete(id);
+
+    if (phanTuDiem) {
+        phanTuDiem.classList.remove("diem-chon");
+    }
+
+    baothaydoi();
     return true;
 }
 
@@ -256,7 +276,7 @@ function gioihanZoom(giatri) {
 function zoom(heso, vitrichuotX, vitrichuotY) {
     const hopbando = oBando.getBoundingClientRect();
 
-    /*Quy đổi tọa độ chuột trên màn hình để trước và sau zoom đều tính được*/ 
+    /*Quy đổi tọa độ chuột trên màn hình để trước và sau zoom đều tính được*/
     if (vitrichuotX === undefined) {
         vitrichuotX = hopbando.left + hopbando.width / 2;
     }
@@ -330,7 +350,7 @@ function timdiemgannhat(toadoSVG, bankinh) {
     let khoangcachgannhat = bankinh;
 
     for (const node of dulieu.nodes) {
-        const khoangcach = Math.hypot(node.x - toadoSVG.x,node.y - toadoSVG.y);
+        const khoangcach = Math.hypot(node.x - toadoSVG.x, node.y - toadoSVG.y);
 
         if (khoangcach < khoangcachgannhat) {
             khoangcachgannhat = khoangcach;
@@ -342,15 +362,15 @@ function timdiemgannhat(toadoSVG, bankinh) {
 }
 
 function baothaydoi() {
-    if (window.BanDo && typeof window.BanDo.khithaydoi === "function") {
-        window.BanDo.khithaydoi();
+    if (window.BanDo && typeof window.BanDo.khiThayDoi === "function") {
+        window.BanDo.khiThayDoi();
     }
 }
 
 function chondiem(e) {
     const dulieukho = timdulieukho();
     const toadoSVG = doiSangToaDoSVG(e.clientX, e.clientY);
-    const bankinhchon = BAN_KINH_CHON_DIEM / mucZoom;
+    const bankinhchon = Math.max(14, BAN_KINH_CHON_DIEM / mucZoom);
     const diem = timdiemgannhat(toadoSVG, bankinhchon);
 
     if (!diem || diem.id === dulieukho.id) {
@@ -380,6 +400,22 @@ function chondiem(e) {
     baothaydoi();
 }
 
+function layThongSo2Ngon() {
+    if (diemCham.size < 2) {
+        return null;
+    }
+
+    const boLap = diemCham.values();
+    const diem1 = boLap.next().value;
+    const diem2 = boLap.next().value;
+
+    return {
+        khoangCach: Math.hypot(diem1.x - diem2.x, diem1.y - diem2.y),
+        trungDiemX: (diem1.x + diem2.x) / 2,
+        trungDiemY: (diem1.y + diem2.y) / 2
+    };
+}
+
 function batDauKeo(e) {
     if (!oBando.contains(e.target)) {
         return;
@@ -393,22 +429,49 @@ function batDauKeo(e) {
         return;
     }
 
-    if (luotKeo !== null) {
+    diemCham.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (diemCham.size === 2) {
+        const thongSo = layThongSo2Ngon();
+        luotKeo = null;
+        khoangCach2NgonCu = thongSo ? thongSo.khoangCach : null;
+        oBando.classList.remove("dang-keo");
+        khungChua.classList.add("khong-hieu-ung");
         return;
     }
 
-    luotKeo = {
-        id: e.pointerId,
-        xCu: e.clientX,
-        yCu: e.clientY,
-        daDiChuyen: 0
-    };
+    if (diemCham.size === 1 && luotKeo === null) {
+        luotKeo = {
+            id: e.pointerId,
+            xCu: e.clientX,
+            yCu: e.clientY,
+            daDiChuyen: 0
+        };
 
-    oBando.classList.add("dang-keo");
-    khungChua.classList.add("khong-hieu-ung");
+        oBando.classList.add("dang-keo");
+        khungChua.classList.add("khong-hieu-ung");
+    }
 }
 
 function dangKeoBanDo(e) {
+    if (!diemCham.has(e.pointerId)) {
+        return;
+    }
+
+    diemCham.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (diemCham.size === 2) {
+        const thongSo = layThongSo2Ngon();
+
+        if (thongSo && khoangCach2NgonCu > 0 && thongSo.khoangCach > 0) {
+            const heSo = thongSo.khoangCach / khoangCach2NgonCu;
+            zoom(heSo, thongSo.trungDiemX, thongSo.trungDiemY);
+        }
+
+        khoangCach2NgonCu = thongSo ? thongSo.khoangCach : null;
+        return;
+    }
+
     if (!luotKeo || e.pointerId !== luotKeo.id) {
         return;
     }
@@ -426,7 +489,22 @@ function dangKeoBanDo(e) {
     veLaiBanDo();
 }
 
+function donTrangThaiKeo() {
+    oBando.classList.remove("dang-keo");
+    khungChua.classList.remove("khong-hieu-ung");
+}
+
 function ketThucKeo(e) {
+    diemCham.delete(e.pointerId);
+
+    if (diemCham.size < 2) {
+        khoangCach2NgonCu = null;
+    }
+
+    if (diemCham.size === 0) {
+        donTrangThaiKeo();
+    }
+
     if (!luotKeo || e.pointerId !== luotKeo.id) {
         return;
     }
@@ -434,18 +512,29 @@ function ketThucKeo(e) {
     const daDiChuyen = luotKeo.daDiChuyen;
 
     luotKeo = null;
-    oBando.classList.remove("dang-keo");
-    khungChua.classList.remove("khong-hieu-ung");
+    donTrangThaiKeo();
 
     if (daDiChuyen < HANH_VI_CHUOT) {
         chondiem(e);
     }
 }
 
-function huyKeo() {
+function huyKeo(e) {
+    if (e && e.pointerId !== undefined) {
+        diemCham.delete(e.pointerId);
+    } else {
+        diemCham.clear();
+    }
+
+    if (diemCham.size < 2) {
+        khoangCach2NgonCu = null;
+    }
+
     luotKeo = null;
-    oBando.classList.remove("dang-keo");
-    khungChua.classList.remove("khong-hieu-ung");
+
+    if (diemCham.size === 0) {
+        donTrangThaiKeo();
+    }
 }
 
 function ganSuKien() {
@@ -483,6 +572,10 @@ function ganSuKien() {
     window.addEventListener("pointermove", dangKeoBanDo);
     window.addEventListener("pointerup", ketThucKeo);
     window.addEventListener("pointercancel", huyKeo);
+    window.addEventListener("resize", function () {
+        gioihankeochuot(oBando.getBoundingClientRect());
+        veLaiBanDo();
+    });
 }
 
 function layDanhSachDiemChon() {
@@ -532,7 +625,7 @@ function veDuongDi(danhSachId) {
     let lopDuong = banDoSvg.querySelector("#lopDuongDi");
 
     if (!lopDuong) {
-        lopDuong = document.createElementNS(SVG_NAMESPACE,"g");
+        lopDuong = document.createElementNS(SVG_NAMESPACE, "g");
         lopDuong.id = "lopDuongDi";
         banDoSvg.appendChild(lopDuong);
     }
@@ -555,7 +648,7 @@ function veDuongDi(danhSachId) {
         return;
     }
 
-    const duong = document.createElementNS(SVG_NAMESPACE,"polyline");
+    const duong = document.createElementNS(SVG_NAMESPACE, "polyline");
 
     duong.setAttribute(
         "points",
@@ -587,6 +680,7 @@ window.BanDo = {
     datTrangThaiCanh: datTrangThaiCanh,
     xoaTrangThaiCanh: xoaTrangThaiCanh,
     hienDiem: hienDiem,
+    boChonDiem: boChonDiem,
     anDiem: anDiem,
     dungVaoKho: dungvaokho,
     napBanDo: napBanDo,

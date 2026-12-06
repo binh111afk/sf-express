@@ -283,12 +283,6 @@ window.BAN_DO = {
       "type": "nut_giao"
     },
     {
-      "id": "J2",
-      "x": 1186,
-      "y": 1229,
-      "type": "nut_giao"
-    },
-    {
       "id": "J3",
       "x": 2475,
       "y": 545,
@@ -670,6 +664,12 @@ window.BAN_DO = {
       "id": "X3",
       "x": 1189,
       "y": 1223,
+      "type": "nut_giao"
+    },
+    {
+      "id": "X4",
+      "x": 1169.21,
+      "y": 1255,
       "type": "nut_giao"
     },
     {
@@ -1411,10 +1411,18 @@ window.BAN_DO = {
       "svgId": null
     },
     {
-      "id": "G2-I2",
+      "id": "G2-X4",
       "a": "G2",
-      "b": "I2",
-      "km": 1,
+      "b": "X4",
+      "km": 0.510838,
+      "loai": "truc",
+      "svgId": null
+    },
+    {
+      "id": "I2-X4",
+      "a": "I2",
+      "b": "X4",
+      "km": 0.489162,
       "loai": "truc",
       "svgId": null
     },
@@ -1675,22 +1683,6 @@ window.BAN_DO = {
       "svgId": null
     },
     {
-      "id": "J2-M4",
-      "a": "J2",
-      "b": "M4",
-      "km": 0.2,
-      "loai": "truc",
-      "svgId": null
-    },
-    {
-      "id": "J2-X3",
-      "a": "J2",
-      "b": "X3",
-      "km": 0.1,
-      "loai": "truc",
-      "svgId": null
-    },
-    {
       "id": "J3-O4",
       "a": "J3",
       "b": "O4",
@@ -1931,10 +1923,18 @@ window.BAN_DO = {
       "svgId": null
     },
     {
-      "id": "M4-X3",
+      "id": "M4-X4",
       "a": "M4",
-      "b": "X3",
-      "km": 0.2,
+      "b": "X4",
+      "km": 0.131538,
+      "loai": "truc",
+      "svgId": null
+    },
+    {
+      "id": "X3-X4",
+      "a": "X3",
+      "b": "X4",
+      "km": 0.068462,
       "loai": "truc",
       "svgId": null
     },

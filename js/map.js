@@ -8,8 +8,6 @@ const ZOOM_MIN = 1;
 const ZOOM_MAX = 8;
 const HANH_VI_CHUOT = 6;
 //chuột di chuyển trên 6px là pan, dưới là bấm
-const BAN_KINH_CHON_DIEM = 24;
-const BAN_KINH_VUNG_BAT_CHUOT = 40;
 const BIEN_KEO_TOI_DA = 80; // độ dài giới hạn bản đồ đc phép kéo thêm
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
@@ -22,7 +20,8 @@ let daGanSuKien = false;
 let cheDoHienTai = "chonDiem";
 
 const chonDiem = new Set();
-const diemDangHien = new Set();
+const diemGiaoHang = new Map();
+let soThuTuDiem = 0;
 const trangThaiCanh = new Map();
 
 const oBando = document.getElementById("banDo");
@@ -109,34 +108,9 @@ async function napBanDo() {
     }
 }
 
-function taoVungBatChuot() {
-    const vungBatChuot = document.createElementNS(SVG_NAMESPACE,"circle");
-
-    vungBatChuot.setAttribute("cx", "0");
-    vungBatChuot.setAttribute("cy", "0");
-    vungBatChuot.setAttribute("r",BAN_KINH_VUNG_BAT_CHUOT);
-    vungBatChuot.setAttribute("fill", "transparent");
-    vungBatChuot.setAttribute("class", "vung-bat-chuot");
-
-    return vungBatChuot;
-}
-
-function taoDauCong() {
-    const dauCong = document.createElementNS(SVG_NAMESPACE,"text");
-
-    dauCong.setAttribute("x", "-8");
-    dauCong.setAttribute("y", "8");
-    dauCong.setAttribute("class", "dau-cong");
-    dauCong.textContent = "+";
-
-    return dauCong;
-}
-
 function anTatCaDiem() {
     const dulieu = laydulieubando();
     const dulieukho = timdulieukho();
-
-    diemDangHien.clear();
 
     for (const node of dulieu.nodes) {
         if (node.id === dulieukho.id) {
@@ -151,62 +125,24 @@ function anTatCaDiem() {
 
         phanTuDiem.classList.add("diem-an");
 
-        if (!phanTuDiem.querySelector(".vung-bat-chuot")) {
-            phanTuDiem.appendChild(taoVungBatChuot());
-        }
-
-        if (!phanTuDiem.querySelector(".dau-cong")) {
-            phanTuDiem.appendChild(taoDauCong());
-        }
     }
-}
-
-function hienDiem(id) {
-    const phanTuDiem = timPhanTuNode(id);
-
-    if (!phanTuDiem) {
-        return false;
-    }
-
-    phanTuDiem.classList.remove("diem-an");
-    phanTuDiem.classList.add("diem-hien");
-    diemDangHien.add(id);
-
-    const vungBatChuot = phanTuDiem.querySelector(".vung-bat-chuot");
-
-    if (vungBatChuot) {
-        vungBatChuot.remove();
-    }
-
-    const dauCong = phanTuDiem.querySelector(".dau-cong");
-
-    if (dauCong) {
-        dauCong.remove();
-    }
-
-    return true;
 }
 
 function anDiem(id) {
-    const dulieukho = timdulieukho();
-    const phanTuDiem = timPhanTuNode(id);
-
-    if (!phanTuDiem || id === dulieukho.id) {
+    if (!banDoSvg || !diemGiaoHang.has(id)) {
         return false;
     }
 
+    const ghim = banDoSvg.querySelector(
+        '[data-delivery-id="' + id + '"]'
+    );
+
+    if (ghim) {
+        ghim.remove();
+    }
+
     chonDiem.delete(id);
-    diemDangHien.delete(id);
-    phanTuDiem.classList.remove("diem-chon", "diem-hien");
-    phanTuDiem.classList.add("diem-an");
-
-    if (!phanTuDiem.querySelector(".vung-bat-chuot")) {
-        phanTuDiem.appendChild(taoVungBatChuot());
-    }
-
-    if (!phanTuDiem.querySelector(".dau-cong")) {
-        phanTuDiem.appendChild(taoDauCong());
-    }
+    diemGiaoHang.delete(id);
 
     return true;
 }
@@ -256,7 +192,7 @@ function gioihanZoom(giatri) {
 function zoom(heso, vitrichuotX, vitrichuotY) {
     const hopbando = oBando.getBoundingClientRect();
 
-    /*Quy đổi tọa độ chuột trên màn hình để trước và sau zoom đều tính được*/ 
+    /*Quy đổi tọa độ chuột trên màn hình để trước và sau zoom đều tính được*/
     if (vitrichuotX === undefined) {
         vitrichuotX = hopbando.left + hopbando.width / 2;
     }
@@ -324,60 +260,58 @@ function doiSangToaDoSVG(clientX, clientY) {
     );
 }
 
-function timdiemgannhat(toadoSVG, bankinh) {
-    const dulieu = laydulieubando();
-    let diemgannhat = null;
-    let khoangcachgannhat = bankinh;
+function taodiemgiaohang(x, y) {
+    if (!banDoSvg) {
+        return false;
+    }
 
-    for (const node of dulieu.nodes) {
-        const khoangcach = Math.hypot(node.x - toadoSVG.x,node.y - toadoSVG.y);
+    const khung = banDoSvg.viewBox.baseVal;
 
-        if (khoangcach < khoangcachgannhat) {
-            khoangcachgannhat = khoangcach;
-            diemgannhat = node;
+    const trai = khung.x;
+    const phai = khung.x + khung.width;
+    const tren = khung.y;
+    const duoi = khung.y + khung.height;
+
+    if (x < trai || x > phai || y < tren || y > duoi) {
+        return false;
+    }
+
+    const diem = banDoSvg.createSVGPoint();
+    diem.x = x;
+    diem.y = y;
+
+    const cacDuong = banDoSvg.querySelectorAll("#layerCasing > path");
+
+    for (const duong of cacDuong) {
+        if (duong.isPointInStroke(diem)) {
+            return false;
         }
     }
 
-    return diemgannhat;
-}
+    soThuTuDiem++;
+    const id = "giao-" + soThuTuDiem;
+    diemGiaoHang.set(id, { x, y });
+    chonDiem.add(id);
 
-function baothaydoi() {
-    if (window.BanDo && typeof window.BanDo.khithaydoi === "function") {
-        window.BanDo.khithaydoi();
-    }
-}
+    const ghim = document.createElementNS(SVG_NAMESPACE, "g");
 
-function chondiem(e) {
-    const dulieukho = timdulieukho();
-    const toadoSVG = doiSangToaDoSVG(e.clientX, e.clientY);
-    const bankinhchon = BAN_KINH_CHON_DIEM / mucZoom;
-    const diem = timdiemgannhat(toadoSVG, bankinhchon);
+    ghim.setAttribute("data-delivery-id", id);
+    ghim.setAttribute("transform", "translate(" + x + "," + y + ")");
 
-    if (!diem || diem.id === dulieukho.id) {
-        return;
-    }
+    ghim.innerHTML = `<svg x="-12" y="-23.35" width="50" height="50" viewBox="0 0 48 48">
+        <path
+            d="M24,1.32c-9.92,0-18,7.8-18,17.38A16.83,16.83,0,0,0,9.57,29.09l12.84,16.8a2,2,0,0,0,3.18,0l12.84-16.8A16.84,16.84,0,0,0,42,18.7C42,9.12,33.92,1.32,24,1.32Z"
+            fill="#ec5044"
+        />
+        <path
+            d="M25.37,12.13a7,7,0,1,0,5.5,5.5A7,7,0,0,0,25.37,12.13Z"
+            fill="#a1362e"
+        />
+    </svg>`;
 
-    const phantudiem = timPhanTuNode(diem.id);
+    banDoSvg.appendChild(ghim);
 
-    if (!phantudiem) {
-        return;
-    }
-
-    if (phantudiem.classList.contains("diem-an")) {
-        hienDiem(diem.id);
-        baothaydoi();
-        return;
-    }
-
-    if (chonDiem.has(diem.id)) {
-        chonDiem.delete(diem.id);
-        phantudiem.classList.remove("diem-chon");
-    } else {
-        chonDiem.add(diem.id);
-        phantudiem.classList.add("diem-chon");
-    }
-
-    baothaydoi();
+    return id;
 }
 
 function batDauKeo(e) {
@@ -431,15 +365,10 @@ function ketThucKeo(e) {
         return;
     }
 
-    const daDiChuyen = luotKeo.daDiChuyen;
-
     luotKeo = null;
     oBando.classList.remove("dang-keo");
     khungChua.classList.remove("khong-hieu-ung");
 
-    if (daDiChuyen < HANH_VI_CHUOT) {
-        chondiem(e);
-    }
 }
 
 function huyKeo() {
@@ -479,6 +408,15 @@ function ganSuKien() {
         zoom(heso, e.clientX, e.clientY);
     }, { passive: false });
 
+    oBando.addEventListener("dblclick", function (e) {
+        if (!banDoSvg || e.target.closest(".dieukhien")) {
+            return;
+        }
+
+        const diem = doiSangToaDoSVG(e.clientX, e.clientY);
+        taodiemgiaohang(diem.x, diem.y);
+    });
+
     window.addEventListener("pointerdown", batDauKeo);
     window.addEventListener("pointermove", dangKeoBanDo);
     window.addEventListener("pointerup", ketThucKeo);
@@ -487,10 +425,6 @@ function ganSuKien() {
 
 function layDanhSachDiemChon() {
     return Array.from(chonDiem);
-}
-
-function layDanhSachDiemHien() {
-    return Array.from(diemDangHien);
 }
 
 function layDanhSachCanh() {
@@ -532,7 +466,7 @@ function veDuongDi(danhSachId) {
     let lopDuong = banDoSvg.querySelector("#lopDuongDi");
 
     if (!lopDuong) {
-        lopDuong = document.createElementNS(SVG_NAMESPACE,"g");
+        lopDuong = document.createElementNS(SVG_NAMESPACE, "g");
         lopDuong.id = "lopDuongDi";
         banDoSvg.appendChild(lopDuong);
     }
@@ -555,7 +489,7 @@ function veDuongDi(danhSachId) {
         return;
     }
 
-    const duong = document.createElementNS(SVG_NAMESPACE,"polyline");
+    const duong = document.createElementNS(SVG_NAMESPACE, "polyline");
 
     duong.setAttribute(
         "points",
@@ -579,14 +513,12 @@ function xoaDuongDi() {
 window.BanDo = {
     layDanhSachDiem: layDanhSachDiemChon,
     layDanhSachDiemChon: layDanhSachDiemChon,
-    layDanhSachDiemHien: layDanhSachDiemHien,
     layDuLieu: laydulieubando,
     layDanhSachCanh: layDanhSachCanh,
     layTrangThaiCanh: layTrangThaiCanh,
     datCheDo: datCheDo,
     datTrangThaiCanh: datTrangThaiCanh,
     xoaTrangThaiCanh: xoaTrangThaiCanh,
-    hienDiem: hienDiem,
     anDiem: anDiem,
     dungVaoKho: dungvaokho,
     napBanDo: napBanDo,

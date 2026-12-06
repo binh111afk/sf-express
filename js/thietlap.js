@@ -55,6 +55,7 @@
     const chkQuayVe = document.getElementById("chkQuayVe");
     const oThongBao = document.getElementById("thongBao");
     const oSoLieu = document.getElementById("soLieuThietLap");
+    const oDanhSachDiemChon = document.getElementById("danhSachDiemChon");
 
     /* =========================================================
        1. TIỆN ÍCH
@@ -126,7 +127,7 @@
 
     function timNutGanNhat(toaDo, chiLayDiemDangHien) {
         const duLieu = layDuLieu();
-        const banKinh = BAN_KINH_CHON_DIEM / layZoom();
+        const banKinh = Math.max(14, BAN_KINH_CHON_DIEM / layZoom());
         let ganNhat = null;
         let nhoNhat = banKinh;
 
@@ -343,6 +344,8 @@
     }
 
     function capNhatGiaoDien() {
+        o1.dataset.cheDo = cheDo;
+
         const cacNut = [
             [nutTaoDiem, CHE_DO.TAO_DIEM],
             [nutHuyDiem, CHE_DO.HUY_DIEM],
@@ -387,6 +390,43 @@
             oSoLieu.textContent = "Đã chọn " + daChon.length + " điểm giao hàng · " +
                 soCaoDiem + " đoạn cao điểm · " + soNgap + " đoạn ngập.";
         }
+
+        capNhatDanhSachChip(daChon);
+    }
+
+    function capNhatDanhSachChip(daChon) {
+        if (!oDanhSachDiemChon) {
+            return;
+        }
+
+        oDanhSachDiemChon.replaceChildren();
+
+        daChon.forEach(function (id) {
+            const chip = document.createElement("span");
+            chip.className = "chip-diem";
+
+            const ten = document.createElement("span");
+            ten.textContent = id;
+
+            const nutBo = document.createElement("button");
+            nutBo.type = "button";
+            nutBo.className = "nut-bo-chip";
+            nutBo.setAttribute("aria-label", "Bỏ chọn điểm " + id);
+            nutBo.title = "Bỏ chọn điểm " + id;
+            nutBo.textContent = "×";
+            nutBo.addEventListener("click", function () {
+                if (typeof BanDo.boChonDiem === "function") {
+                    BanDo.boChonDiem(id);
+                } else {
+                    BanDo.anDiem(id);
+                }
+                thongBao("Đã bỏ chọn điểm " + id + ".", "ok");
+                capNhatSauThayDoi();
+            });
+
+            chip.append(ten, nutBo);
+            oDanhSachDiemChon.appendChild(chip);
+        });
     }
 
     /* =========================================================
@@ -608,7 +648,7 @@
         window.dispatchEvent(new CustomEvent("ban-do-thay-doi"));
     }
 
-     function timDuong() {
+    function timDuong() {
         if (!window.Thuattoan) {
             thongBao("Chưa nạp js/thuattoan.js.", "loi");
             return;
@@ -699,6 +739,10 @@
 
         if (window.KetQua) {
             window.KetQua.xoa();
+        }
+
+        if (chkQuayVe) {
+            chkQuayVe.checked = false;
         }
 
         cheDo = CHE_DO_MAC_DINH;

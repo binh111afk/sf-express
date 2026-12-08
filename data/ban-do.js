@@ -2323,6 +2323,35 @@ window.BAN_DO = {
       "svgId": null
     }
   ],
+  "diaDiemMacDinh": [
+    {
+      "id": "khach-san-an-binh",
+      "ten": "Khách sạn An Bình",
+      "loai": "khachSan",
+      "x": 941,
+      "y": 1469,
+      "toaNhaId": "435",
+      "svgId": "poi-khach-san-an-binh"
+    },
+    {
+      "id": "ca-phe-lan-anh",
+      "ten": "Cà phê Lan Anh",
+      "loai": "caPhe",
+      "x": 480,
+      "y": 120,
+      "toaNhaId": "753",
+      "svgId": "poi-ca-phe-lan-anh"
+    },
+    {
+      "id": "truong-binh-minh",
+      "ten": "Trường Bình Minh",
+      "loai": "truongHoc",
+      "x": 2112,
+      "y": 821,
+      "toaNhaId": "926",
+      "svgId": "poi-truong-binh-minh"
+    }
+  ],
   "deliveryPoints": [],
   "khungGio": {},
   "ngap": []

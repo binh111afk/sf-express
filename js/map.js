@@ -8,8 +8,6 @@ const ZOOM_MIN = 1;
 const ZOOM_MAX = 8;
 const HANH_VI_CHUOT = 6;
 //chuột di chuyển trên 6px là pan, dưới là bấm
-const BAN_KINH_CHON_DIEM = 24;
-const BAN_KINH_VUNG_BAT_CHUOT = 40;
 const BIEN_KEO_TOI_DA = 80; // độ dài giới hạn bản đồ đc phép kéo thêm
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
@@ -23,7 +21,8 @@ let daGanSuKien = false;
 let cheDoHienTai = "chonDiem";
 
 const chonDiem = new Set();
-const diemDangHien = new Set();
+const diemGiaoHang = new Map();
+let soThuTuDiem = 0;
 const trangThaiCanh = new Map();
 const diemCham = new Map();
 
@@ -111,34 +110,9 @@ async function napBanDo() {
     }
 }
 
-function taoVungBatChuot() {
-    const vungBatChuot = document.createElementNS(SVG_NAMESPACE, "circle");
-
-    vungBatChuot.setAttribute("cx", "0");
-    vungBatChuot.setAttribute("cy", "0");
-    vungBatChuot.setAttribute("r", BAN_KINH_VUNG_BAT_CHUOT);
-    vungBatChuot.setAttribute("fill", "transparent");
-    vungBatChuot.setAttribute("class", "vung-bat-chuot");
-
-    return vungBatChuot;
-}
-
-function taoDauCong() {
-    const dauCong = document.createElementNS(SVG_NAMESPACE, "text");
-
-    dauCong.setAttribute("x", "-8");
-    dauCong.setAttribute("y", "8");
-    dauCong.setAttribute("class", "dau-cong");
-    dauCong.textContent = "+";
-
-    return dauCong;
-}
-
 function anTatCaDiem() {
     const dulieu = laydulieubando();
     const dulieukho = timdulieukho();
-
-    diemDangHien.clear();
 
     for (const node of dulieu.nodes) {
         if (node.id === dulieukho.id) {
@@ -153,80 +127,27 @@ function anTatCaDiem() {
 
         phanTuDiem.classList.add("diem-an");
 
-        if (!phanTuDiem.querySelector(".vung-bat-chuot")) {
-            phanTuDiem.appendChild(taoVungBatChuot());
-        }
-
-        if (!phanTuDiem.querySelector(".dau-cong")) {
-            phanTuDiem.appendChild(taoDauCong());
-        }
     }
-}
-
-function hienDiem(id) {
-    const dulieukho = timdulieukho();
-    const phanTuDiem = timPhanTuNode(id);
-
-    if (!phanTuDiem || id === dulieukho.id) {
-        return false;
-    }
-
-    phanTuDiem.classList.remove("diem-an");
-    phanTuDiem.classList.add("diem-hien");
-    diemDangHien.add(id);
-
-    const vungBatChuot = phanTuDiem.querySelector(".vung-bat-chuot");
-
-    if (vungBatChuot) {
-        vungBatChuot.remove();
-    }
-
-    const dauCong = phanTuDiem.querySelector(".dau-cong");
-
-    if (dauCong) {
-        dauCong.remove();
-    }
-
-    return true;
-}
-
-function boChonDiem(id) {
-    const phanTuDiem = timPhanTuNode(id);
-
-    if (!chonDiem.has(id)) {
-        return false;
-    }
-
-    chonDiem.delete(id);
-
-    if (phanTuDiem) {
-        phanTuDiem.classList.remove("diem-chon");
-    }
-
-    baothaydoi();
-    return true;
 }
 
 function anDiem(id) {
-    const dulieukho = timdulieukho();
-    const phanTuDiem = timPhanTuNode(id);
-
-    if (!phanTuDiem || id === dulieukho.id) {
+    if (!banDoSvg || !diemGiaoHang.has(id)) {
         return false;
     }
 
+    const ghim = banDoSvg.querySelector(
+        '[data-delivery-id="' + id + '"]'
+    );
+
+    if (ghim) {
+        ghim.remove();
+    }
+
     chonDiem.delete(id);
-    diemDangHien.delete(id);
-    phanTuDiem.classList.remove("diem-chon", "diem-hien");
-    phanTuDiem.classList.add("diem-an");
+    diemGiaoHang.delete(id);
 
-    if (!phanTuDiem.querySelector(".vung-bat-chuot")) {
-        phanTuDiem.appendChild(taoVungBatChuot());
-    }
-
-    if (!phanTuDiem.querySelector(".dau-cong")) {
-        phanTuDiem.appendChild(taoDauCong());
-    }
+    // Chỉ báo thay đổi sau khi đã xóa cả ghim và dữ liệu của điểm.
+    baothaydoi();
 
     return true;
 }
@@ -344,60 +265,106 @@ function doiSangToaDoSVG(clientX, clientY) {
     );
 }
 
-function timdiemgannhat(toadoSVG, bankinh) {
-    const dulieu = laydulieubando();
-    let diemgannhat = null;
-    let khoangcachgannhat = bankinh;
-
-    for (const node of dulieu.nodes) {
-        const khoangcach = Math.hypot(node.x - toadoSVG.x, node.y - toadoSVG.y);
-
-        if (khoangcach < khoangcachgannhat) {
-            khoangcachgannhat = khoangcach;
-            diemgannhat = node;
-        }
-    }
-
-    return diemgannhat;
-}
-
 function baothaydoi() {
+    // Phần thiết lập có thể gán hàm cập nhật giao diện vào khiThayDoi.
+    // Nếu chưa gán hàm thì bản đồ vẫn thêm và xóa điểm bình thường.
     if (window.BanDo && typeof window.BanDo.khiThayDoi === "function") {
         window.BanDo.khiThayDoi();
     }
 }
 
-function chondiem(e) {
-    const dulieukho = timdulieukho();
-    const toadoSVG = doiSangToaDoSVG(e.clientX, e.clientY);
-    const bankinhchon = Math.max(14, BAN_KINH_CHON_DIEM / mucZoom);
-    const diem = timdiemgannhat(toadoSVG, bankinhchon);
-
-    if (!diem || diem.id === dulieukho.id) {
-        return;
+function taodiemgiaohang(x, y, diaDiemMacDinh) {
+    if (!banDoSvg) {
+        return false;
     }
 
-    const phantudiem = timPhanTuNode(diem.id);
+    const khung = banDoSvg.viewBox.baseVal;
 
-    if (!phantudiem) {
-        return;
+    const trai = khung.x;
+    const phai = khung.x + khung.width;
+    const tren = khung.y;
+    const duoi = khung.y + khung.height;
+
+    if (x < trai || x > phai || y < tren || y > duoi) {
+        return false;
     }
 
-    if (phantudiem.classList.contains("diem-an")) {
-        hienDiem(diem.id);
-        baothaydoi();
-        return;
+    const diem = banDoSvg.createSVGPoint();
+    diem.x = x;
+    diem.y = y;
+
+    const cacDuong = banDoSvg.querySelectorAll("#layerCasing > path");
+
+    for (const duong of cacDuong) {
+        if (duong.isPointInStroke(diem)) {
+            return false;
+        }
     }
 
-    if (chonDiem.has(diem.id)) {
-        chonDiem.delete(diem.id);
-        phantudiem.classList.remove("diem-chon");
-    } else {
-        chonDiem.add(diem.id);
-        phantudiem.classList.add("diem-chon");
+    soThuTuDiem++;
+    const id = "giao-" + soThuTuDiem;
+    const diemMoi = { x: x, y: y };
+
+    // Đúp chuột chỉ truyền x và y nên không có thông tin địa điểm mặc định.
+    // Nếu chọn địa điểm có sẵn, lưu thêm tên và ID trước khi báo thay đổi.
+    if (diaDiemMacDinh) {
+        diemMoi.diaDiemId = diaDiemMacDinh.id;
+        diemMoi.ten = diaDiemMacDinh.ten;
     }
 
+    diemGiaoHang.set(id, diemMoi);
+    chonDiem.add(id);
+
+    const ghim = document.createElementNS(SVG_NAMESPACE, "g");
+
+    ghim.setAttribute("data-delivery-id", id);
+    ghim.setAttribute("transform", "translate(" + x + "," + y + ")");
+
+    ghim.innerHTML = `<svg x="-12" y="-23.35" width="50" height="50" viewBox="0 0 48 48">
+        <path
+            d="M24,1.32c-9.92,0-18,7.8-18,17.38A16.83,16.83,0,0,0,9.57,29.09l12.84,16.8a2,2,0,0,0,3.18,0l12.84-16.8A16.84,16.84,0,0,0,42,18.7C42,9.12,33.92,1.32,24,1.32Z"
+            fill="#ec5044"
+        />
+        <path
+            d="M25.37,12.13a7,7,0,1,0,5.5,5.5A7,7,0,0,0,25.37,12.13Z"
+            fill="#a1362e"
+        />
+    </svg>`;
+
+    banDoSvg.appendChild(ghim);
+
+    // Lúc này dữ liệu đã đủ và ghim đã xuất hiện trên bản đồ.
     baothaydoi();
+
+    return id;
+}
+
+// Danh mục địa điểm có sẵn để phần thiết lập dựng danh sách lựa chọn.
+function layDiaDiemMacDinh() {
+    return (laydulieubando().diaDiemMacDinh || []).map(function (diem) {
+        return { ...diem };
+    });
+}
+
+function themDiaDiemMacDinh(idDiaDiem) {
+    const diaDiem = layDiaDiemMacDinh().find(function (diem) {
+        return diem.id === idDiaDiem;
+    });
+
+    if (!diaDiem) {
+        return false;
+    }
+
+    for (const [id, diem] of diemGiaoHang) {
+        if (diem.diaDiemId === idDiaDiem) {
+            return id;
+        }
+    }
+
+    // Truyền cả địa điểm để hàm tạo điểm lưu đủ thông tin và chỉ báo một lần.
+    const id = taodiemgiaohang(diaDiem.x, diaDiem.y, diaDiem);
+
+    return id;
 }
 
 function layThongSo2Ngon() {
@@ -509,14 +476,9 @@ function ketThucKeo(e) {
         return;
     }
 
-    const daDiChuyen = luotKeo.daDiChuyen;
-
     luotKeo = null;
     donTrangThaiKeo();
 
-    if (daDiChuyen < HANH_VI_CHUOT) {
-        chondiem(e);
-    }
 }
 
 function huyKeo(e) {
@@ -568,6 +530,15 @@ function ganSuKien() {
         zoom(heso, e.clientX, e.clientY);
     }, { passive: false });
 
+    oBando.addEventListener("dblclick", function (e) {
+        if (!banDoSvg || e.target.closest(".dieukhien")) {
+            return;
+        }
+
+        const diem = doiSangToaDoSVG(e.clientX, e.clientY);
+        taodiemgiaohang(diem.x, diem.y);
+    });
+
     window.addEventListener("pointerdown", batDauKeo);
     window.addEventListener("pointermove", dangKeoBanDo);
     window.addEventListener("pointerup", ketThucKeo);
@@ -582,8 +553,37 @@ function layDanhSachDiemChon() {
     return Array.from(chonDiem);
 }
 
-function layDanhSachDiemHien() {
-    return Array.from(diemDangHien);
+function layDanhSachDiemGiaoHang() {
+    const danhSach = [];
+
+    // chonDiem giữ các ID, còn diemGiaoHang giữ tọa độ ứng với từng ID.
+    for (const id of chonDiem) {
+        const diem = diemGiaoHang.get(id);
+
+        if (!diem) {
+            continue;
+        }
+
+        // Tạo object mới để bên nhận sửa dữ liệu mà không làm đổi điểm gốc.
+        const thongTinDiem = {
+            id: id,
+            x: diem.x,
+            y: diem.y
+        };
+
+        // Điểm tạo bằng đúp chuột không có hai thông tin này.
+        if (diem.ten !== undefined) {
+            thongTinDiem.ten = diem.ten;
+        }
+
+        if (diem.diaDiemId !== undefined) {
+            thongTinDiem.diaDiemId = diem.diaDiemId;
+        }
+
+        danhSach.push(thongTinDiem);
+    }
+
+    return danhSach;
 }
 
 function layDanhSachCanh() {
@@ -670,17 +670,17 @@ function xoaDuongDi() {
 }
 
 window.BanDo = {
+    layDiaDiemMacDinh: layDiaDiemMacDinh,
+    themDiaDiemMacDinh: themDiaDiemMacDinh,
     layDanhSachDiem: layDanhSachDiemChon,
     layDanhSachDiemChon: layDanhSachDiemChon,
-    layDanhSachDiemHien: layDanhSachDiemHien,
+    layDanhSachDiemGiaoHang: layDanhSachDiemGiaoHang,
     layDuLieu: laydulieubando,
     layDanhSachCanh: layDanhSachCanh,
     layTrangThaiCanh: layTrangThaiCanh,
     datCheDo: datCheDo,
     datTrangThaiCanh: datTrangThaiCanh,
     xoaTrangThaiCanh: xoaTrangThaiCanh,
-    hienDiem: hienDiem,
-    boChonDiem: boChonDiem,
     anDiem: anDiem,
     dungVaoKho: dungvaokho,
     napBanDo: napBanDo,

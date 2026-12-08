@@ -320,7 +320,7 @@ function taodiemgiaohang(x, y, diaDiemMacDinh) {
     ghim.setAttribute("data-delivery-id", id);
     ghim.setAttribute("transform", "translate(" + x + "," + y + ")");
 
-    ghim.innerHTML = `<svg x="-12" y="-23.35" width="50" height="50" viewBox="0 0 48 48">
+    ghim.innerHTML = `<svg x="-25" y="-25" width="50" height="50" viewBox="0 0 48 48">
         <path
             d="M24,1.32c-9.92,0-18,7.8-18,17.38A16.83,16.83,0,0,0,9.57,29.09l12.84,16.8a2,2,0,0,0,3.18,0l12.84-16.8A16.84,16.84,0,0,0,42,18.7C42,9.12,33.92,1.32,24,1.32Z"
             fill="#ec5044"

@@ -144,6 +144,9 @@ function anDiem(id) {
     chonDiem.delete(id);
     diemGiaoHang.delete(id);
 
+    // Chỉ báo thay đổi sau khi đã xóa cả ghim và dữ liệu của điểm.
+    baothaydoi();
+
     return true;
 }
 
@@ -260,7 +263,15 @@ function doiSangToaDoSVG(clientX, clientY) {
     );
 }
 
-function taodiemgiaohang(x, y) {
+function baothaydoi() {
+    // Phần thiết lập có thể gán hàm cập nhật giao diện vào khiThayDoi.
+    // Nếu chưa gán hàm thì bản đồ vẫn thêm và xóa điểm bình thường.
+    if (window.BanDo && typeof window.BanDo.khiThayDoi === "function") {
+        window.BanDo.khiThayDoi();
+    }
+}
+
+function taodiemgiaohang(x, y, diaDiemMacDinh) {
     if (!banDoSvg) {
         return false;
     }
@@ -290,7 +301,16 @@ function taodiemgiaohang(x, y) {
 
     soThuTuDiem++;
     const id = "giao-" + soThuTuDiem;
-    diemGiaoHang.set(id, { x, y });
+    const diemMoi = { x: x, y: y };
+
+    // Đúp chuột chỉ truyền x và y nên không có thông tin địa điểm mặc định.
+    // Nếu chọn địa điểm có sẵn, lưu thêm tên và ID trước khi báo thay đổi.
+    if (diaDiemMacDinh) {
+        diemMoi.diaDiemId = diaDiemMacDinh.id;
+        diemMoi.ten = diaDiemMacDinh.ten;
+    }
+
+    diemGiaoHang.set(id, diemMoi);
     chonDiem.add(id);
 
     const ghim = document.createElementNS(SVG_NAMESPACE, "g");
@@ -310,6 +330,9 @@ function taodiemgiaohang(x, y) {
     </svg>`;
 
     banDoSvg.appendChild(ghim);
+
+    // Lúc này dữ liệu đã đủ và ghim đã xuất hiện trên bản đồ.
+    baothaydoi();
 
     return id;
 }
@@ -336,13 +359,8 @@ function themDiaDiemMacDinh(idDiaDiem) {
         }
     }
 
-    const id = taodiemgiaohang(diaDiem.x, diaDiem.y);
-
-    if (id !== false) {
-        const diem = diemGiaoHang.get(id);
-        diem.diaDiemId = diaDiem.id;
-        diem.ten = diaDiem.ten;
-    }
+    // Truyền cả địa điểm để hàm tạo điểm lưu đủ thông tin và chỉ báo một lần.
+    const id = taodiemgiaohang(diaDiem.x, diaDiem.y, diaDiem);
 
     return id;
 }
@@ -460,6 +478,39 @@ function layDanhSachDiemChon() {
     return Array.from(chonDiem);
 }
 
+function layDanhSachDiemGiaoHang() {
+    const danhSach = [];
+
+    // chonDiem giữ các ID, còn diemGiaoHang giữ tọa độ ứng với từng ID.
+    for (const id of chonDiem) {
+        const diem = diemGiaoHang.get(id);
+
+        if (!diem) {
+            continue;
+        }
+
+        // Tạo object mới để bên nhận sửa dữ liệu mà không làm đổi điểm gốc.
+        const thongTinDiem = {
+            id: id,
+            x: diem.x,
+            y: diem.y
+        };
+
+        // Điểm tạo bằng đúp chuột không có hai thông tin này.
+        if (diem.ten !== undefined) {
+            thongTinDiem.ten = diem.ten;
+        }
+
+        if (diem.diaDiemId !== undefined) {
+            thongTinDiem.diaDiemId = diem.diaDiemId;
+        }
+
+        danhSach.push(thongTinDiem);
+    }
+
+    return danhSach;
+}
+
 function layDanhSachCanh() {
     const dulieu = laydulieubando();
     return dulieu.edges || [];
@@ -548,6 +599,7 @@ window.BanDo = {
     themDiaDiemMacDinh: themDiaDiemMacDinh,
     layDanhSachDiem: layDanhSachDiemChon,
     layDanhSachDiemChon: layDanhSachDiemChon,
+    layDanhSachDiemGiaoHang: layDanhSachDiemGiaoHang,
     layDuLieu: laydulieubando,
     layDanhSachCanh: layDanhSachCanh,
     layTrangThaiCanh: layTrangThaiCanh,

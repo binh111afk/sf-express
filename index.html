@@ -13,6 +13,13 @@
 </head>
 
 <body>
+    <header class="dau-trang">
+        <div class="dau-trang-ten">
+            <h1>SF Express — Tối ưu lộ trình giao hàng</h1>
+            <p>Thiết lập bản đồ, đánh dấu sự cố giao thông và tìm lộ trình tối ưu.</p>
+        </div>
+    </header>
+
     <div class="container">
         <div class="o1" id="banDo">
             <div class="map-zoom" id="mapZoom"></div>
@@ -22,8 +29,12 @@
                 <button id="vekho" type="button" aria-label="Về Kho">⟲</button>
             </div>
         </div>
+
         <div class="o2">
-            <h2>Vùng thiết lập</h2>
+            <div class="panel-head">
+                <h2>Thiết lập bản đồ</h2>
+                <span class="panel-sub">Điều khiển</span>
+            </div>
 
             <section class="khoi">
                 <h3>1. Chế độ thao tác trên bản đồ</h3>
@@ -34,18 +45,23 @@
             </section>
 
             <section class="khoi">
-                <hr>
                 <h3>2. Đánh dấu tuyến đường đặc biệt</h3>
                 <div class="nhom-nut">
-                    <button type="button" id="nutCaoDiem">Giờ cao điểm</button>
-                    <button type="button" id="nutNgap">Ngập lụt</button>
+                    <button type="button" id="nutCaoDiem">
+                        <i class="vach vach-cao-diem" aria-hidden="true"></i>
+                        <span>Giờ cao điểm</span>
+                    </button>
+                    <button type="button" id="nutNgap">
+                        <i class="vach vach-ngap" aria-hidden="true"></i>
+                        <span>Ngập lụt</span>
+                    </button>
                 </div>
                 <p id="thongBao" class="thong-bao" aria-live="polite"></p>
                 <p id="soLieuThietLap" class="ghi-chu"></p>
+                <div id="danhSachDiemChon" class="danh-sach-chip" aria-label="Danh sách điểm giao hàng đã chọn"></div>
             </section>
 
             <section class="khoi">
-                <hr>
                 <h3>3. Hành động</h3>
                 <label class="tuy-chon">
                     <input type="checkbox" id="chkQuayVe">
@@ -56,12 +72,13 @@
                     <button type="button" id="nutDatLai">Đặt lại</button>
                 </div>
             </section>
-
-           
         </div>
 
         <div class="o3">
-            <h2>Vùng kết quả </h2>
+            <div class="panel-head">
+                <h2>Kết quả lộ trình</h2>
+                <span id="trangThaiKetQua" class="trang-thai san-sang">Sẵn sàng</span>
+            </div>
 
             <div class="so-lieu">
                 <div class="o-so-lieu"><span class="nhan-so">Quãng đường</span><b id="kqQuangDuong">—</b></div>
@@ -70,8 +87,56 @@
             </div>
 
             <h3>Thứ tự ghé các điểm</h3>
-            <div id="kqThuTu" class="thu-tu"><p class="ghi-chu">Chưa tính lộ trình.</p></div>
+            <div id="kqThuTu" class="thu-tu">
+                <p class="ghi-chu">Chưa tính lộ trình.</p>
+            </div>
             <p id="kqCanhBao" class="canh-bao"></p>
+        </div>
+
+        <div class="o4" id="o4">
+            <div class="panel-head">
+                <h2>Chú giải</h2>
+                <span class="panel-sub">Ký hiệu trên bản đồ</span>
+            </div>
+
+            <div class="chu-giai">
+                <div class="chu-giai-muc">
+                    <svg class="bieu-tuong-kho-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                            d="M4 23V10C4 9.4477 4.44772 8.99999 5 8.99999H19C19.5523 8.99999 20 9.4477 20 10V23H4zM18 11H6V23H18V11zM1 23C0.447715 23 0 22.5523 0 22V6.6439C0 5.85962 0.458406 5.14771 1.17239 4.82317L11.1724 0.27772C11.6982 0.03869 12.3018 0.03869 12.8276 0.27772L22.8276 4.82317C23.5416 5.14771 24 5.85962 24 6.6439V22C24 22.5523 23.5523 23 23 23H1zM6 13H18V15H6V13zM6 21H18V23H6V21zM6 17H18V19H6V17z"
+                            fill="#2f85da" fill-rule="evenodd" />
+                    </svg>
+                    <span>Kho hàng</span>
+                </div>
+                <div class="chu-giai-muc">
+                    <i class="bieu-tuong bieu-tuong-giao" aria-hidden="true"></i>
+                    <span>Điểm giao hàng</span>
+                </div>
+                <div class="chu-giai-muc">
+                    <i class="bieu-tuong bieu-tuong-nut" aria-hidden="true"></i>
+                    <span>Nút giao</span>
+                </div>
+                <div class="chu-giai-muc">
+                    <i class="vach vach-duong" aria-hidden="true"></i>
+                    <span>Đường thường</span>
+                </div>
+                <div class="chu-giai-muc">
+                    <i class="vach vach-tuyen" aria-hidden="true"></i>
+                    <span>Tuyến Dijkstra</span>
+                </div>
+                <div class="chu-giai-muc">
+                    <i class="vach vach-ve" aria-hidden="true"></i>
+                    <span>Tuyến quay về</span>
+                </div>
+                <div class="chu-giai-muc">
+                    <i class="vach vach-cao-diem" aria-hidden="true"></i>
+                    <span>Giờ cao điểm</span>
+                </div>
+                <div class="chu-giai-muc">
+                    <i class="vach vach-ngap" aria-hidden="true"></i>
+                    <span>Ngập lụt</span>
+                </div>
+            </div>
         </div>
     </div>
 

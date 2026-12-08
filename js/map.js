@@ -16,6 +16,7 @@ let mucZoom = 1;
 let lechX = 0;
 let lechY = 0;
 let luotKeo = null;
+let khoangCach2NgonCu = null;
 let daGanSuKien = false;
 let cheDoHienTai = "chonDiem";
 
@@ -23,6 +24,7 @@ const chonDiem = new Set();
 const diemGiaoHang = new Map();
 let soThuTuDiem = 0;
 const trangThaiCanh = new Map();
+const diemCham = new Map();
 
 const oBando = document.getElementById("banDo");
 const khungChua = document.getElementById("mapZoom");
@@ -365,6 +367,22 @@ function themDiaDiemMacDinh(idDiaDiem) {
     return id;
 }
 
+function layThongSo2Ngon() {
+    if (diemCham.size < 2) {
+        return null;
+    }
+
+    const boLap = diemCham.values();
+    const diem1 = boLap.next().value;
+    const diem2 = boLap.next().value;
+
+    return {
+        khoangCach: Math.hypot(diem1.x - diem2.x, diem1.y - diem2.y),
+        trungDiemX: (diem1.x + diem2.x) / 2,
+        trungDiemY: (diem1.y + diem2.y) / 2
+    };
+}
+
 function batDauKeo(e) {
     if (!oBando.contains(e.target)) {
         return;
@@ -378,22 +396,49 @@ function batDauKeo(e) {
         return;
     }
 
-    if (luotKeo !== null) {
+    diemCham.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (diemCham.size === 2) {
+        const thongSo = layThongSo2Ngon();
+        luotKeo = null;
+        khoangCach2NgonCu = thongSo ? thongSo.khoangCach : null;
+        oBando.classList.remove("dang-keo");
+        khungChua.classList.add("khong-hieu-ung");
         return;
     }
 
-    luotKeo = {
-        id: e.pointerId,
-        xCu: e.clientX,
-        yCu: e.clientY,
-        daDiChuyen: 0
-    };
+    if (diemCham.size === 1 && luotKeo === null) {
+        luotKeo = {
+            id: e.pointerId,
+            xCu: e.clientX,
+            yCu: e.clientY,
+            daDiChuyen: 0
+        };
 
-    oBando.classList.add("dang-keo");
-    khungChua.classList.add("khong-hieu-ung");
+        oBando.classList.add("dang-keo");
+        khungChua.classList.add("khong-hieu-ung");
+    }
 }
 
 function dangKeoBanDo(e) {
+    if (!diemCham.has(e.pointerId)) {
+        return;
+    }
+
+    diemCham.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (diemCham.size === 2) {
+        const thongSo = layThongSo2Ngon();
+
+        if (thongSo && khoangCach2NgonCu > 0 && thongSo.khoangCach > 0) {
+            const heSo = thongSo.khoangCach / khoangCach2NgonCu;
+            zoom(heSo, thongSo.trungDiemX, thongSo.trungDiemY);
+        }
+
+        khoangCach2NgonCu = thongSo ? thongSo.khoangCach : null;
+        return;
+    }
+
     if (!luotKeo || e.pointerId !== luotKeo.id) {
         return;
     }
@@ -411,21 +456,47 @@ function dangKeoBanDo(e) {
     veLaiBanDo();
 }
 
+function donTrangThaiKeo() {
+    oBando.classList.remove("dang-keo");
+    khungChua.classList.remove("khong-hieu-ung");
+}
+
 function ketThucKeo(e) {
+    diemCham.delete(e.pointerId);
+
+    if (diemCham.size < 2) {
+        khoangCach2NgonCu = null;
+    }
+
+    if (diemCham.size === 0) {
+        donTrangThaiKeo();
+    }
+
     if (!luotKeo || e.pointerId !== luotKeo.id) {
         return;
     }
 
     luotKeo = null;
-    oBando.classList.remove("dang-keo");
-    khungChua.classList.remove("khong-hieu-ung");
+    donTrangThaiKeo();
 
 }
 
-function huyKeo() {
+function huyKeo(e) {
+    if (e && e.pointerId !== undefined) {
+        diemCham.delete(e.pointerId);
+    } else {
+        diemCham.clear();
+    }
+
+    if (diemCham.size < 2) {
+        khoangCach2NgonCu = null;
+    }
+
     luotKeo = null;
-    oBando.classList.remove("dang-keo");
-    khungChua.classList.remove("khong-hieu-ung");
+
+    if (diemCham.size === 0) {
+        donTrangThaiKeo();
+    }
 }
 
 function ganSuKien() {
@@ -472,6 +543,10 @@ function ganSuKien() {
     window.addEventListener("pointermove", dangKeoBanDo);
     window.addEventListener("pointerup", ketThucKeo);
     window.addEventListener("pointercancel", huyKeo);
+    window.addEventListener("resize", function () {
+        gioihankeochuot(oBando.getBoundingClientRect());
+        veLaiBanDo();
+    });
 }
 
 function layDanhSachDiemChon() {

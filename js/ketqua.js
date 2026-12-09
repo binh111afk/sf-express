@@ -51,7 +51,7 @@
 
     //  tên địa điểm nếu có, không thì giữ nguyên mã
     function tenDiem(ma) {
-        return tenTheoMa.get(ma) || ma;
+        return tenTheoMa.get(ma) || ma.replace("giao-", "Điểm ");
     }
 
     // Lấy tên các điểm đến từ phần thiết lập 
@@ -75,7 +75,7 @@
 
         const ghiChu = document.createElement("p");
         ghiChu.className = "ghi-chu";
-        ghiChu.textContent = "Chưa tính lộ trình.";
+        ghiChu.textContent = "Thêm điểm đến để bắt đầu chuyến đi.";
         oThuTu.replaceChildren(ghiChu);
     }
 

@@ -4,23 +4,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tối ưu lộ trình giao hàng</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap"
-        rel="stylesheet">
+    <meta name="theme-color" content="#f6f4ed">
+    <title>SF Express · Điều phối giao hàng</title>
+    <link rel="stylesheet" href="assets/fonts/be-vietnam-pro.css">
+    <link rel="stylesheet" href="css/style.css?v=20261210">
 </head>
 
 <body>
+    <a class="bo-qua" href="#thietLap">Đến phần chọn điểm giao hàng</a>
     <header class="dau-trang">
-        <div class="dau-trang-ten">
-            <h1>SF Express — Tối ưu lộ trình giao hàng</h1>
-            <p>Thiết lập bản đồ, đánh dấu sự cố giao thông và tìm lộ trình tối ưu.</p>
-        </div>
+        <a class="thuong-hieu" href="./" aria-label="SF Express, trang điều phối">
+            <span class="thuong-hieu-sf">SF<span>.</span></span>
+            <span class="thuong-hieu-ten">express</span>
+        </a>
+        <button type="button" id="nutDatLai" class="nut-lam-moi" title="Xóa các điểm đến và bắt đầu lại">Làm mới</button>
     </header>
 
-    <div class="container">
+    <main class="container">
+        <aside class="bang-dieu-phoi" aria-label="Lên lộ trình giao hàng">
+            <div class="o2" id="thietLap" tabindex="-1">
+                <section class="khoi" aria-labelledby="tieuDeDiemDen">
+                    <h3 id="tieuDeDiemDen">Điểm đến</h3>
+                    <div class="nhom-nut che-do-diem">
+                        <button type="button" id="nutTaoDiem">Thêm điểm</button>
+                        <button type="button" id="nutHuyDiem">Bỏ điểm</button>
+                    </div>
+                    <label class="nhan-truong" for="chonDiaDiem">Thêm từ địa điểm có sẵn</label>
+                    <select id="chonDiaDiem" aria-label="Chọn địa điểm có sẵn làm điểm đến"></select>
+                    <div id="danhSachDiemChon" class="danh-sach-chip" aria-label="Danh sách điểm đến đã chọn"></div>
+                    <p id="soLieuThietLap" class="ghi-chu"></p>
+                </section>
+                <section class="khoi khoi-giao-thong" aria-labelledby="tieuDeGiaoThong">
+                    <h3 id="tieuDeGiaoThong">Tránh đoạn đường</h3>
+                    <div class="nhom-nut">
+                        <button type="button" id="nutCaoDiem">
+                            <i class="vach vach-cao-diem" aria-hidden="true"></i>
+                            <span>Cao điểm</span>
+                        </button>
+                        <button type="button" id="nutNgap">
+                            <i class="vach vach-ngap" aria-hidden="true"></i>
+                            <span>Ngập lụt</span>
+                        </button>
+                    </div>
+                </section>
+                <p id="thongBao" class="thong-bao" aria-live="polite"></p>
+                <div class="len-tuyen">
+                    <label class="tuy-chon">
+                        <input type="checkbox" id="chkQuayVe">
+                        Quay về kho sau khi giao
+                    </label>
+                    <button type="button" id="nutTimDuong" class="nut-chinh">Tìm lộ trình</button>
+                </div>
+            </div>
+            <section class="o3" aria-labelledby="tieuDeKetQua">
+                <div class="tieu-de-ket-qua">
+                    <h2 id="tieuDeKetQua">Lộ trình của bạn</h2>
+                    <span class="van-toc" title="Vận tốc dùng để ước tính thời gian" id="kqVanToc">30 km/h</span>
+                </div>
+                <div class="so-lieu">
+                    <div class="o-so-lieu"><span class="nhan-so">Quãng đường</span><b id="kqQuangDuong">—</b></div>
+                    <div class="o-so-lieu"><span class="nhan-so">Thời gian dự kiến</span><b id="kqThoiGian">—</b></div>
+                </div>
+                <div id="kqThuTu" class="thu-tu" aria-label="Thứ tự giao hàng">
+                    <p class="ghi-chu">Thêm điểm đến để bắt đầu chuyến đi.</p>
+                </div>
+                <p id="kqCanhBao" class="canh-bao" aria-live="polite"></p>
+            </section>
+        </aside>
         <div class="o1" id="banDo">
             <div class="map-zoom" id="mapZoom"></div>
             <div class="dieukhien">
@@ -30,80 +80,7 @@
             </div>
         </div>
 
-        <div class="o2">
-            <div class="panel-head">
-                <h2>Thiết lập bản đồ</h2>
-                <span class="panel-sub">Điều khiển</span>
-            </div>
-
-            <p id="thongBao" class="thong-bao" aria-live="polite"></p>
-
-            <section class="khoi">
-                <h3>1. Chọn điểm đến</h3>
-                <div class="nhom-nut">
-                    <button type="button" id="nutTaoDiem">Tạo điểm giao hàng</button>
-                    <button type="button" id="nutHuyDiem">Hủy điểm</button>
-                </div>
-                <p class="ghi-chu">Bấm đúp vào bản đồ để đặt điểm đến ở vị trí bất kỳ, hoặc chọn một địa điểm có sẵn bên dưới.</p>
-                <label for="chonDiaDiem">Địa điểm có sẵn</label>
-                <select id="chonDiaDiem" aria-label="Chọn địa điểm có sẵn làm điểm đến"
-                    style="width: 100%; margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px; font: inherit;">
-                </select>
-                <p id="soLieuThietLap" class="ghi-chu"></p>
-                <div id="danhSachDiemChon" class="danh-sach-chip" aria-label="Danh sách điểm đến đã chọn"></div>
-            </section>
-
-            <section class="khoi">
-                <h3>2. Đánh dấu tuyến đặc biệt</h3>
-                <div class="nhom-nut">
-                    <button type="button" id="nutCaoDiem">
-                        <i class="vach vach-cao-diem" aria-hidden="true"></i>
-                        <span>Giờ cao điểm</span>
-                    </button>
-                    <button type="button" id="nutNgap">
-                        <i class="vach vach-ngap" aria-hidden="true"></i>
-                        <span>Ngập lụt</span>
-                    </button>
-                </div>
-            </section>
-
-            <section class="khoi">
-                <h3>3. Hành động</h3>
-                <label class="tuy-chon">
-                    <input type="checkbox" id="chkQuayVe">
-                    Quay về Kho sau khi giao xong
-                </label>
-                <div class="nhom-nut">
-                    <button type="button" id="nutTimDuong" class="nut-chinh">Tìm lộ trình</button>
-                    <button type="button" id="nutDatLai">Đặt lại</button>
-                </div>
-            </section>
-        </div>
-
-        <div class="o3">
-            <div class="panel-head">
-                <h2>Kết quả lộ trình</h2>
-            </div>
-
-            <div class="so-lieu">
-                <div class="o-so-lieu"><span class="nhan-so">Quãng đường</span><b id="kqQuangDuong">—</b></div>
-                <div class="o-so-lieu"><span class="nhan-so">Thời gian</span><b id="kqThoiGian">—</b></div>
-                <div class="o-so-lieu"><span class="nhan-so">Vận tốc</span><b id="kqVanToc">30 km/h</b></div>
-            </div>
-
-            <h3>Thứ tự ghé các điểm</h3>
-            <div id="kqThuTu" class="thu-tu">
-                <p class="ghi-chu">Chưa tính lộ trình.</p>
-            </div>
-            <p id="kqCanhBao" class="canh-bao"></p>
-        </div>
-
-        <div class="o4" id="o4">
-            <div class="panel-head">
-                <h2>Chú giải</h2>
-                <span class="panel-sub">Ký hiệu trên bản đồ</span>
-            </div>
-
+        <div class="o4" id="o4" aria-label="Chú giải bản đồ">
             <div class="chu-giai">
                 <div class="chu-giai-muc">
                     <svg class="bieu-tuong-kho-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -114,12 +91,13 @@
                     <span>Kho hàng</span>
                 </div>
                 <div class="chu-giai-muc">
-                    <i class="bieu-tuong bieu-tuong-giao" aria-hidden="true"></i>
+                    <svg class="bieu-tuong-ghim-svg" viewBox="0 0 48 48" aria-hidden="true">
+                        <path
+                            d="M24,1.32c-9.92,0-18,7.8-18,17.38A16.83,16.83,0,0,0,9.57,29.09l12.84,16.8a2,2,0,0,0,3.18,0l12.84-16.8A16.84,16.84,0,0,0,42,18.7C42,9.12,33.92,1.32,24,1.32Z"
+                            fill="#ec5044" />
+                        <circle cx="24" cy="18.5" r="8.5" fill="#fffef9" />
+                    </svg>
                     <span>Điểm đến</span>
-                </div>
-                <div class="chu-giai-muc">
-                    <i class="bieu-tuong bieu-tuong-nut" aria-hidden="true"></i>
-                    <span>Nút giao</span>
                 </div>
                 <div class="chu-giai-muc">
                     <i class="vach vach-duong" aria-hidden="true"></i>
@@ -127,7 +105,7 @@
                 </div>
                 <div class="chu-giai-muc">
                     <i class="vach vach-tuyen" aria-hidden="true"></i>
-                    <span>Tuyến Dijkstra</span>
+                    <span>Tuyến giao</span>
                 </div>
                 <div class="chu-giai-muc">
                     <i class="vach vach-ve" aria-hidden="true"></i>
@@ -143,7 +121,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="data/ban-do.js"></script>
     <script src="js/dothi.js"></script>

@@ -79,7 +79,7 @@
 
    
     function tenDiemDen(diem) {
-        return diem.ten || diem.id;
+        return diem.ten || "Điểm " + diem.id.replace("giao-", "");
     }
 
 
@@ -285,15 +285,15 @@
 
     function thongBaoTheoCheDo() {
         if (cheDo === CHE_DO.TAO_DIEM) {
-            thongBao("Đang bật tạo điểm đến. Bấm đúp vào bản đồ để đặt điểm, hoặc chọn địa điểm có sẵn bên dưới.");
+            thongBao("Bấm đúp trên bản đồ để thêm điểm đến.");
         } else if (cheDo === CHE_DO.HUY_DIEM) {
-            thongBao("Đang bật hủy điểm. Bấm vào một điểm đến để bỏ điểm đó.");
+            thongBao("Chọn ghim cần bỏ trên bản đồ.");
         } else if (cheDo === CHE_DO.CAO_DIEM) {
-            thongBao("Đang bật giờ cao điểm. Bấm vào đoạn đường để đánh dấu; bấm lại để bỏ. Đoạn này sẽ bị tránh khi tính lộ trình.");
+            thongBao("Chọn đoạn cao điểm cần tránh. Bấm lại để bỏ.");
         } else if (cheDo === CHE_DO.NGAP) {
-            thongBao("Đang bật ngập lụt. Bấm vào đoạn đường để đánh dấu; bấm lại để bỏ. Đoạn ngập sẽ bị tránh hoàn toàn.");
+            thongBao("Chọn đoạn ngập cần tránh. Bấm lại để bỏ.");
         } else {
-            thongBao("Đã tắt chế độ. Bật một nút ở trên rồi thao tác trên bản đồ.");
+            thongBao("Chọn một thao tác để tiếp tục.");
         }
     }
 
@@ -337,8 +337,22 @@
         });
 
         if (oSoLieu) {
-            oSoLieu.textContent = "Đã chọn " + daChon.length + " điểm đến · " +
-                soCaoDiem + " đoạn cao điểm · " + soNgap + " đoạn ngập.";
+            let thongTin = daChon.length + " điểm đến";
+
+            if (soCaoDiem > 0) {
+                thongTin += " · " + soCaoDiem + " đoạn cao điểm";
+            }
+
+            if (soNgap > 0) {
+                thongTin += " · " + soNgap + " đoạn ngập";
+            }
+
+            // Khi chưa có điểm hay sự cố, không lặp lại thông tin của trạng thái trống.
+            if (daChon.length === 0 && soCaoDiem === 0 && soNgap === 0) {
+                thongTin = "";
+            }
+
+            oSoLieu.textContent = thongTin;
         }
 
         capNhatDanhSachChip(daChon);
@@ -368,6 +382,17 @@
                 thongBao("Đã bỏ chọn điểm " + ten + ".", "ok");
             });
 
+            chip.addEventListener("mouseenter", function () {
+                if (typeof BanDo.noiBatDiem === "function") {
+                    BanDo.noiBatDiem(diem.id, true);
+                }
+            });
+            chip.addEventListener("mouseleave", function () {
+                if (typeof BanDo.noiBatDiem === "function") {
+                    BanDo.noiBatDiem(diem.id, false);
+                }
+            });
+
             chip.append(nhan, nutBo);
             oDanhSachDiemChon.appendChild(chip);
         });
@@ -382,7 +407,7 @@
 
         const macDinh = document.createElement("option");
         macDinh.value = "";
-        macDinh.textContent = "— Chọn địa điểm có sẵn —";
+        macDinh.textContent = "Chọn địa điểm…";
         oChonDiaDiem.appendChild(macDinh);
 
         BanDo.layDiaDiemMacDinh().forEach(function (diaDiem) {

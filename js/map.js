@@ -145,6 +145,7 @@ function anDiem(id) {
 
     chonDiem.delete(id);
     diemGiaoHang.delete(id);
+    capNhatNhanCacGhim();
 
     // Chỉ báo thay đổi sau khi đã xóa cả ghim và dữ liệu của điểm.
     baothaydoi();
@@ -273,6 +274,86 @@ function baothaydoi() {
     }
 }
 
+function taoPhanTuSvg(tenThe, thuocTinh) {
+    const phanTu = document.createElementNS(SVG_NAMESPACE, tenThe);
+
+    Object.keys(thuocTinh).forEach(function (khoa) {
+        phanTu.setAttribute(khoa, String(thuocTinh[khoa]));
+    });
+
+    return phanTu;
+}
+
+function capNhatNhanCacGhim() {
+    if (!banDoSvg) {
+        return;
+    }
+
+    let thuTu = 0;
+
+    for (const id of chonDiem) {
+        const diem = diemGiaoHang.get(id);
+        const ghim = banDoSvg.querySelector('[data-delivery-id="' + id + '"]');
+
+        if (!diem || !ghim) {
+            continue;
+        }
+
+        thuTu++;
+
+        const tenHienThi = diem.ten ? diem.ten : "Điểm " + id.replace("giao-", "");
+        const nhanDayDu = thuTu + ". " + tenHienThi;
+
+        const tieuDe = ghim.querySelector("title");
+        if (tieuDe) {
+            tieuDe.textContent = nhanDayDu;
+        }
+
+        const soEl = ghim.querySelector(".ghim-so");
+        if (soEl) {
+            soEl.textContent = String(thuTu);
+        }
+
+        const chuEl = ghim.querySelector(".nhan-ghim-chu");
+        const nenEl = ghim.querySelector(".nhan-ghim-nen");
+
+        if (chuEl && nenEl) {
+            chuEl.textContent = nhanDayDu;
+
+            let rong = nhanDayDu.length * 7.5 + 18;
+            try {
+                const doDai = chuEl.getComputedTextLength();
+                if (doDai > 0) {
+                    rong = doDai + 18;
+                }
+            } catch (loi) {
+                /* Giữ kích thước ước lượng nếu SVG chưa hiển thị layout. */
+            }
+
+            nenEl.setAttribute("x", String(-rong / 2));
+            nenEl.setAttribute("width", String(rong));
+        }
+    }
+}
+
+function noiBatDiem(id, bat) {
+    if (!banDoSvg) {
+        return;
+    }
+
+    const ghim = banDoSvg.querySelector('[data-delivery-id="' + id + '"]');
+
+    if (!ghim) {
+        return;
+    }
+
+    ghim.classList.toggle("dang-noi-bat", Boolean(bat));
+
+    if (bat && ghim.parentNode === banDoSvg) {
+        banDoSvg.appendChild(ghim);
+    }
+}
+
 function taodiemgiaohang(x, y, diaDiemMacDinh) {
     if (!banDoSvg) {
         return false;
@@ -315,23 +396,80 @@ function taodiemgiaohang(x, y, diaDiemMacDinh) {
     diemGiaoHang.set(id, diemMoi);
     chonDiem.add(id);
 
-    const ghim = document.createElementNS(SVG_NAMESPACE, "g");
+    const ghim = taoPhanTuSvg("g", {
+        "class": "ghim-diem",
+        "data-delivery-id": id,
+        "transform": "translate(" + x + "," + y + ")"
+    });
 
-    ghim.setAttribute("data-delivery-id", id);
-    ghim.setAttribute("transform", "translate(" + x + "," + y + ")");
+    const tieuDe = document.createElementNS(SVG_NAMESPACE, "title");
+    ghim.appendChild(tieuDe);
 
-    ghim.innerHTML = `<svg x="-25" y="-25" width="50" height="50" viewBox="0 0 48 48">
-        <path
-            d="M24,1.32c-9.92,0-18,7.8-18,17.38A16.83,16.83,0,0,0,9.57,29.09l12.84,16.8a2,2,0,0,0,3.18,0l12.84-16.8A16.84,16.84,0,0,0,42,18.7C42,9.12,33.92,1.32,24,1.32Z"
-            fill="#ec5044"
-        />
-        <path
-            d="M25.37,12.13a7,7,0,1,0,5.5,5.5A7,7,0,0,0,25.37,12.13Z"
-            fill="#a1362e"
-        />
-    </svg>`;
+    const noiDung = taoPhanTuSvg("g", { "class": "ghim-noi-dung" });
 
+    const iconSvg = taoPhanTuSvg("svg", {
+        x: -25,
+        y: -25,
+        width: 50,
+        height: 50,
+        viewBox: "0 0 48 48"
+    });
+
+    iconSvg.appendChild(taoPhanTuSvg("path", {
+        "class": "ghim-giot-nuoc",
+        "d": "M24,1.32c-9.92,0-18,7.8-18,17.38A16.83,16.83,0,0,0,9.57,29.09l12.84,16.8a2,2,0,0,0,3.18,0l12.84-16.8A16.84,16.84,0,0,0,42,18.7C42,9.12,33.92,1.32,24,1.32Z",
+        "fill": "#ec5044",
+        "stroke": "#fffef9",
+        "stroke-width": "2.2"
+    }));
+
+    iconSvg.appendChild(taoPhanTuSvg("circle", {
+        cx: 24,
+        cy: 18.5,
+        r: 10.5,
+        fill: "#fffef9"
+    }));
+
+    const soText = taoPhanTuSvg("text", {
+        "class": "ghim-so",
+        "x": 24,
+        "y": 19,
+        "text-anchor": "middle",
+        "dominant-baseline": "central"
+    });
+    iconSvg.appendChild(soText);
+
+    noiDung.appendChild(iconSvg);
+
+    const viTriNhanY = y < tren + 45 ? 38 : -34;
+    const nhan = taoPhanTuSvg("g", {
+        "class": "nhan-ghim",
+        "transform": "translate(0," + viTriNhanY + ")"
+    });
+
+    nhan.appendChild(taoPhanTuSvg("rect", {
+        "class": "nhan-ghim-nen",
+        "x": -30,
+        "y": -11,
+        "width": 60,
+        "height": 22,
+        "rx": 5
+    }));
+
+    const chuNhan = taoPhanTuSvg("text", {
+        "class": "nhan-ghim-chu",
+        "x": 0,
+        "y": 0,
+        "text-anchor": "middle",
+        "dominant-baseline": "central"
+    });
+    nhan.appendChild(chuNhan);
+
+    ghim.appendChild(noiDung);
+    ghim.appendChild(nhan);
     banDoSvg.appendChild(ghim);
+
+    capNhatNhanCacGhim();
 
     // Lúc này dữ liệu đã đủ và ghim đã xuất hiện trên bản đồ.
     baothaydoi();
@@ -682,6 +820,7 @@ window.BanDo = {
     datTrangThaiCanh: datTrangThaiCanh,
     xoaTrangThaiCanh: xoaTrangThaiCanh,
     anDiem: anDiem,
+    noiBatDiem: noiBatDiem,
     dungVaoKho: dungvaokho,
     napBanDo: napBanDo,
     veDuongDi: veDuongDi,

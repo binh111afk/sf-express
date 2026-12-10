@@ -26,8 +26,8 @@
     const oThuTu = document.getElementById("kqThuTu");
     const oCanhBao = document.getElementById("kqCanhBao");
 
-    
-// dịnh dạng
+
+    // dịnh dạng
     function dinhDangKm(km) {
         return (Math.round(km * 10) / 10).toFixed(1).replace(".", ",") + " km";
     }
@@ -209,7 +209,7 @@
         return bang;
     }
 
-   
+
     function xayDungCanhMoRong(duLieuMoRongMoi) {
         const bang = new Map();
 
@@ -368,7 +368,11 @@
         });
 
         if (khiXong) {
-            animCuoi.onfinish = khiXong;
+            if (animCuoi) {
+                animCuoi.onfinish = khiXong;
+            } else {
+                khiXong();
+            }
         }
     }
 
@@ -419,7 +423,7 @@
         sang.setAttribute("pathLength", "1");
         lop.appendChild(sang);
 
-        
+
         let quangVe = null;
         let vienVe = null;
         let chinhVe = null;
@@ -464,7 +468,7 @@
             return;
         }
 
-        
+
         duLieuMoRong = ketQua.duLieu;
         canhMoRong = xayDungCanhMoRong(duLieuMoRong);
         tenTheoMa = layBangTen();
@@ -498,7 +502,7 @@
 
         oCanhBao.textContent = ketQua.khongToiDuoc.length > 0
             ? "Không tới được: " + ketQua.khongToiDuoc.map(tenDiem).join(", ") +
-                " (do đường bị chặn hoặc đồ thị bị cắt rời)."
+            " (do đường bị chặn hoặc đồ thị bị cắt rời)."
             : "";
 
         const tatCaDi = [];

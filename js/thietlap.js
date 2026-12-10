@@ -382,6 +382,17 @@
                 thongBao("Đã bỏ chọn điểm " + ten + ".", "ok");
             });
 
+            chip.addEventListener("mouseenter", function () {
+                if (typeof BanDo.noiBatDiem === "function") {
+                    BanDo.noiBatDiem(diem.id, true);
+                }
+            });
+            chip.addEventListener("mouseleave", function () {
+                if (typeof BanDo.noiBatDiem === "function") {
+                    BanDo.noiBatDiem(diem.id, false);
+                }
+            });
+
             chip.append(nhan, nutBo);
             oDanhSachDiemChon.appendChild(chip);
         });
